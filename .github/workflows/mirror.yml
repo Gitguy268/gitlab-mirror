@@ -25,7 +25,7 @@ jobs:
       contents: read
       actions: write # keepalive below
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Mirror GitHub to GitLab
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
