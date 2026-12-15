@@ -22,16 +22,17 @@ export GIT_TERMINAL_PROMPT=0
 
 gl() { curl -fsS --retry 3 -H "PRIVATE-TOKEN: $GITLAB_TOKEN" "$@"; }
 
+repos=$(gh api --paginate "user/repos?affiliation=owner&per_page=100" \
+  --jq ".[] | select(.owner.login == \"$GH_OWNER\") | [.name, .visibility, .default_branch] | @tsv") \
+  || { echo "cannot list GitHub repos"; exit 1; }
+echo "GitHub $GH_OWNER: $(wc -l <<<"$repos") repos"
+
 GL_USER=$(gl "$GL_API/user" | jq -r .username) || {
   # show GitLab's reason (e.g. insufficient_scope, expired, unverified account); the token is never printed
   echo "GitLab token rejected: $(curl -sS -H "PRIVATE-TOKEN: $GITLAB_TOKEN" "$GL_API/user")"
   echo "token info: $(curl -sS -H "PRIVATE-TOKEN: $GITLAB_TOKEN" "$GL_API/personal_access_tokens/self" | jq -c '{name,scopes,active,revoked,expires_at}' 2>/dev/null)"
   exit 1; }
-echo "GitHub $GH_OWNER -> GitLab $GL_USER"
-
-repos=$(gh api --paginate "user/repos?affiliation=owner&per_page=100" \
-  --jq ".[] | select(.owner.login == \"$GH_OWNER\") | [.name, .visibility, .default_branch] | @tsv") \
-  || { echo "cannot list GitHub repos"; exit 1; }
+echo "GitLab user: $GL_USER"
 
 refs() { git ls-remote --heads --tags "$1" 2>/dev/null | grep -v '\^{}$' | sort; }
 
